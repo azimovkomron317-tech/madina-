@@ -260,7 +260,7 @@ function addMsg(who,text,fixRu,whyUz){
   if(who==="ai"&&tts){const b=document.createElement("button");b.className="say";b.type="button";b.setAttribute("aria-label","Ovoz bilan o'qish");b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';b.onclick=()=>say(fixRu,text);d.append(b)}
   $("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight;return d;
 }
-const VOICES=()=>tts?tts.voices().slice(0,6).map((v,i)=>[v.name,(i+1)+"-ovoz"]):[];
+const VOICES=()=>tts?tts.voices().slice(0,8).map((v,i)=>[v.name,(i+1)+"-ovoz"+(/natural|online|neural/i.test(v.name)?" ★":"")]):[];
 let voice=st.voice||"",mode=st.mode||"now";
 function drawOpts(){
   $("voices").innerHTML=(VOICES().length?"":"<span class=note>Bu qurilmada ruscha ovoz topilmadi</span>")+VOICES().map(v=>`<button data-v="${v[0]}" aria-pressed="${v[0]===(voice||tts.best())}">${v[1]}</button>`).join("");
@@ -369,9 +369,12 @@ if(SR){
 }
 if(window.speechSynthesis){
   const ss=speechSynthesis,cbs=[];
-  const ru=()=>ss.getVoices().filter(v=>/^ru/i.test(v.lang));
+  // Tabiiy (neural) ovozlar birinchi: Edge'da "Svetlana/Dariya Online (Natural)", Chrome'da "Google русский"
+  const NAT=/natural|online|neural/i,FEMALE=/svetlana|dariya|daria|milena|irina|alena|alyona|katya|ekaterina|female|жен/i;
+  const rank=v=>(NAT.test(v.name)?0:2)+(FEMALE.test(v.name)||/google/i.test(v.name)?0:1);
+  const ru=()=>ss.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>rank(a)-rank(b));
   const fem=/milena|irina|svetlana|alena|alyona|dariya|daria|katya|ekaterina|female|жен|google русский/i;
-  const best=()=>{const v=ru();return (v.find(x=>fem.test(x.name))||v[0]||{}).name||""};
+  const best=()=>(ru()[0]||{}).name||"";
   const pick=n=>{const v=ru();return v.find(x=>x.name===n)||v.find(x=>x.name===best())||null};
   tts={voices:ru,best,onState:f=>cbs.push(f),stop(){ss.cancel()},
     speak(x,o={}){const lines=Array.isArray(x)?x:[Object.assign({text:x},o)];ss.cancel();
