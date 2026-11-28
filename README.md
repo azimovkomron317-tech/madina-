@@ -1,5 +1,7 @@
 # Govori — Masha bilan ruscha gaplashish
 
+Sayt: https://govori-madina.vercel.app
+
 Ochiq sayt: har kim, akkauntsiz, Chrome/Edge/Android/Safari'da ovoz bilan gaplasha oladi.
 
 - Mikrofon va ovoz — brauzerning o'zida (bepul).
