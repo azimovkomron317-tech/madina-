@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Govori: rus tilida gapir</title>
+<meta name="description" content="Masha bilan ruscha gaplashing: xatolaringizni darhol tuzatadi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@700&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging coach; short Uzbek instructions, Russian in focus
+   IDEA: a metro line, each station a speaking task, the terminus is free conversation
+   PICTURE: the line itself, stations filling as tasks are passed
+   COLOUR and TYPE: metro red, deep night ink, white; PT Sans (made for Cyrillic)
+   LAYOUT: title band, the line, then the task card / chat under it */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1320);--ink:light-dark(#121826,#eef1f7);--mute:light-dark(#5b6475,#9aa3b5);--red:#d6083b;--line:light-dark(#e6e8ee,#243049);--card:light-dark(#f6f7fa,#151d2e);--ok:#0a8f5a;--deep:#0d1320}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+header{background:var(--deep);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(36px,6vw,52px)/1.05 "PT Sans Narrow",sans-serif;margin:0;text-wrap:balance}
+h1 b{display:inline-grid;place-items:center;width:1.1em;height:1.1em;border-radius:50%;background:var(--red);font-size:.8em;margin-right:.2em;vertical-align:.08em}
+header p{margin:6px 0 0;color:#c4cad6;max-width:46ch}
+.lv{display:flex;gap:6px;background:#ffffff14;padding:4px;border-radius:999px}
+.lv button{border:0;background:none;color:#fff;font:700 15px "PT Sans";padding:10px 18px;border-radius:999px;min-height:44px;cursor:pointer}
+.lv button[aria-pressed=true]{background:#fff;color:var(--deep)}
+.metro{padding-top:8px;padding-bottom:0}
+.track{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:30px 0 6px}
+.track::before{content:"";position:absolute;left:7%;right:7%;top:47px;height:10px;border-radius:6px;background:var(--line)}
+.track .fill{position:absolute;left:7%;top:47px;height:10px;border-radius:6px;background:var(--red);transition:width .6s}
+.st{position:relative;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;display:grid;justify-items:center;gap:8px;padding:0 2px;min-height:44px}
+.st i{width:34px;height:34px;border-radius:50%;border:6px solid var(--line);background:var(--bg);display:grid;place-items:center;font:700 13px "PT Sans";font-style:normal;transition:.3s}
+.st.done i{border-color:var(--red);background:var(--red);color:#fff}
+.st[aria-current=true] i{border-color:var(--red);box-shadow:0 0 0 6px #d6083b33}
+.st.end i{width:44px;height:44px;margin-top:-5px;border-radius:12px;border-color:var(--deep);background:var(--deep);color:#fff}
+:root[data-theme=dark] .st.end i{border-color:#fff}
+.st span{font-size:13px;line-height:1.2;text-align:center;color:var(--mute)}
+.st[aria-current=true] span{color:var(--ink);font-weight:700}
+.st:focus-visible i{outline:3px solid var(--red);outline-offset:3px}
+.stats{display:flex;gap:20px;flex-wrap:wrap;color:var(--mute);font-size:14px;padding:10px 0 0}
+.stats b{color:var(--ink);font-size:17px}
+.card{background:var(--card);border-radius:18px;padding:clamp(18px,3vw,32px)}
+.kind{color:var(--red);font-weight:700;font-size:14px}
+h2{font:700 clamp(26px,3.6vw,34px)/1.1 "PT Sans Narrow",sans-serif;margin:4px 0 10px}
+.ru{font-size:clamp(19px,2.4vw,23px);line-height:1.4;background:var(--bg);border-left:4px solid var(--red);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+textarea,input{width:100%;font:16px/1.5 "PT Sans";color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--red)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;min-height:46px;padding:0 18px;font:700 16px "PT Sans";cursor:pointer;background:var(--red);color:#fff}
+.btn.ghost{background:none;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mic[data-on=true]{background:var(--deep);color:#fff;animation:pulse 1.2s infinite}
+:root[data-theme=dark] .mic[data-on=true]{background:#fff;color:var(--deep)}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #d6083b44}}
+@media (prefers-reduced-motion:reduce){.mic[data-on=true]{animation:none}.track .fill{transition:none}}
+svg.ic{width:20px;height:20px;flex:none}
+.res{margin-top:18px;display:none}
+.score{display:flex;gap:16px;align-items:center}
+.score .n{font:700 52px/1 "PT Sans Narrow";color:var(--red)}
+.score .n.ok{color:var(--ok)}
+.mist{list-style:none;padding:0;margin:12px 0}
+.mist li{padding:10px 0;border-top:1px solid var(--line)}
+.mist s{color:var(--red)}.mist ins{text-decoration:none;color:var(--ok);font-weight:700}
+.note{color:var(--mute);font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+.chat{display:grid;gap:10px;max-height:52vh;overflow-y:auto;padding:4px 2px 12px}
+.msg{max-width:82%;padding:10px 14px;border-radius:16px;line-height:1.45}
+.msg.me{justify-self:end;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.msg.ai{background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .fix{display:block;margin-top:6px;font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px}
+.msg .say{background:none;border:0;color:var(--mute);cursor:pointer;padding:4px;margin-left:4px;vertical-align:middle}
+.roles{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.roles button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:15px "PT Sans";cursor:pointer;min-height:44px}
+.roles button[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:700}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:6px}
+.live{padding-top:20px;padding-bottom:0}
+.bigrow{display:flex;gap:18px;align-items:center;margin:14px 0 6px}
+.big{width:88px;height:88px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 8px 24px #d6083b55}
+.big svg{width:38px;height:38px}
+.big[data-on=true]{background:var(--deep);animation:pulse 1.2s infinite}
+:root[data-theme=dark] .big[data-on=true]{background:#fff;color:var(--deep)}
+.big[hidden]{display:none}
+.big[data-busy=true]{opacity:.6}
+.big:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.opts{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.seg button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:15px "PT Sans";cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:700}
+.msg.stop{background:#d6083b18;border:2px solid var(--red)}
+.msg .fixru{display:block;margin-top:6px;color:var(--ok);font-weight:700}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:600px){.st span{font-size:11px}.st i{width:28px;height:28px;border-width:5px}.track::before,.track .fill{top:44px}.msg{max-width:92%}.st.end i{width:36px;height:36px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1><b>Г</b>Govori</h1><p>Har kuni bir bekat: topshiriqni ruscha ovoz bilan bajaring, xatolaringizni o'zbekcha tushuntirib beraman. Masha bilan jonli suhbatda xatolaringizni darhol tuzatadi.</p></div>
+  <div class="lv" role="group" aria-label="Daraja"><button id="lv0" aria-pressed="true">Boshlovchi</button><button id="lv1" aria-pressed="false">O'rta</button></div>
+</div></header>
+
+<section class="band live"><div class="wrap">
+  <section class="card" id="talk">
+    <div class="kind">Jonli suhbat · ustozingiz Masha</div>
+    <h2>Bemalol gaplashing, xatoni o'zi tuzatadi</h2>
+    <p class="note" style="margin-top:0">Tugmani bir marta bosing va ruscha gapiraverin. Jim bo'lsangiz, Masha o'zi tushunib ovoz bilan javob beradi. «Darhol» rejimida xato qilsangiz, sizni to'xtatib to'g'risini aytadi; «Gapirib bo'lgach» rejimida oxirigacha eshitib, keyin hammasini tuzatadi. So'z bilmasangiz, o'zbekcha so'rasangiz ham bo'ladi.</p>
+    <div class="roles" id="roles"></div>
+    <div class="opts">
+      <div><div class="note">Qachon tuzatsin?</div><div class="seg" id="modes"><button data-m="now" aria-pressed="true">Darhol to'xtatib</button><button data-m="after" aria-pressed="false">Gapirib bo'lgach</button></div></div>
+      <div><div class="note">Mashaning ovozi (yoqqanini tanlang)</div><div class="seg" id="voices"></div></div>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="bigrow">
+      <button class="big" id="cMic" type="button" data-on="false" aria-label="Gapirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <div><b id="cState">Gapirish uchun bosing (yoki Probel tugmasi)</b><div class="note" id="cLive"></div></div>
+    </div>
+    <details><summary>Yozib yuborish</summary>
+    <textarea id="cIn" rows="2" placeholder="Напишите что-нибудь…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="send" type="button">Yuborish</button>
+      <label class="note row" style="gap:6px"><input type="checkbox" id="auto" checked style="width:20px;height:20px"> Javobni ovoz bilan o'qish</label>
+    </div></details>
+    <label class="note row" style="gap:8px;margin-top:8px"><input type="checkbox" id="always" checked style="width:22px;height:22px"> Mikrofon doim yoqiq: Masha gapirib bo'lgach o'zi yana eshitadi</label>
+    <div class="err" id="cErr"></div>
+  </section>
+</div></section>
+<section class="band metro"><div class="wrap"><h2 style="margin:0">Kunlik topshiriqlar</h2>
+  <div class="track" id="track"><div class="fill" id="fill"></div></div>
+  <div class="stats"><span>Bajarildi: <b id="sDone">0</b> / 6</span><span>O'rtacha ball: <b id="sAvg">–</b></span><span>Ketma-ket kunlar: <b id="sStreak">0</b></span></div>
+</div></section>
+
+<main class="band" style="padding-top:20px"><div class="wrap">
+  <section class="card" id="task">
+    <div class="kind" id="tKind"></div>
+    <h2 id="tTitle"></h2>
+    <div id="tUz"></div>
+    <div class="ru" id="tRu"></div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn ghost" id="hear" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>Namunani eshitish</button>
+    </div>
+    <label for="ans" class="note">Javobingiz (mikrofon bilan gapiring yoki yozing):</label>
+    <textarea id="ans" rows="3" placeholder="Говорите по-русски…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn mic" id="mic" type="button" data-on="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Gapirish</span></button>
+      <button class="btn" id="check" type="button">Tekshirish</button>
+      <button class="btn ghost" id="next" type="button">Keyingi bekat</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <details><summary>Namuna javobni ko'rish</summary><p class="ru" id="tSample" style="font-size:18px"></p></details>
+    <div class="res" id="res">
+      <div class="score"><div class="n" id="rN"></div><div><b id="rHead"></b><div id="rPraise" class="note"></div></div></div>
+      <p><span class="note">To'g'ri varianti:</span><br><span class="ru" style="display:block" id="rFix"></span></p>
+      <ul class="mist" id="rMist"></ul>
+      <p id="rTip"></p>
+    </div>
+  </section>
+
+
+  <p class="note" style="margin-top:14px">Natijalaringiz shu brauzerda saqlanadi. Mikrofon Chrome yoki Claude ilovasida ishlaydi; boshqa joyda javobni yozib yuboring.</p>
+</div></main>
+
+<script>
+{
+const LV=[[
+ {k:"Tanishuv",t:"O'zingizni tanishtiring",uz:"Ismingiz, qayerdan ekaningiz va necha yoshda ekaningizni ruscha ayting.",ru:"Расскажите о себе: как вас зовут, откуда вы, сколько вам лет?",s:"Здравствуйте! Меня зовут Комрон. Я из Ташкента. Мне двадцать лет."},
+ {k:"Takrorlash",t:"Gapni aniq takrorlang",uz:"Quyidagi gapni eshiting va xuddi shunday ovoz chiqarib ayting.",ru:"Добрый день! Скажите, пожалуйста, где находится ближайшая станция метро?",s:"Добрый день! Скажите, пожалуйста, где находится ближайшая станция метро?",rep:1},
+ {k:"Tarjima",t:"O'zbekchadan ruschaga",uz:"Bu gapni ruschaga tarjima qilib ayting: «Men har kuni ishga avtobusda boraman.»",ru:"Я … каждый день … на автобусе.",s:"Я каждый день езжу на работу на автобусе."},
+ {k:"Vaziyat",t:"Do'konda",uz:"Do'konda non va sut so'rang, narxini bilib oling.",ru:"Вы в магазине. Попросите хлеб и молоко и спросите, сколько это стоит.",s:"Здравствуйте! Дайте, пожалуйста, хлеб и литр молока. Сколько с меня?"},
+ {k:"Tasvirlash",t:"Xonangiz",uz:"Xonangizni 3 ta gap bilan tasvirlab bering.",ru:"Опишите свою комнату тремя предложениями.",s:"Моя комната небольшая, но светлая. У окна стоит стол и компьютер. На стене висит карта мира."},
+ {k:"O'tgan zamon",t:"Kecha nima qildingiz?",uz:"Kechagi kuningiz haqida o'tgan zamonda gapirib bering.",ru:"Что вы делали вчера?",s:"Вчера я встал рано, позавтракал и поехал в университет. Вечером я смотрел фильм с друзьями."}
+],[
+ {k:"Fikr",t:"Shahar yoki qishloq?",uz:"Fikringizni ayting va kamida ikkita sabab keltiring.",ru:"Где лучше жить: в городе или в деревне? Почему?",s:"Я думаю, что лучше жить в городе, потому что там больше работы. Кроме того, в городе удобный транспорт, хотя в деревне чище воздух."},
+ {k:"Tarjima",t:"Shart mayli",uz:"Tarjima qiling: «Agar vaqtim bo'lganida, men Moskvaga borardim.»",ru:"Если бы …",s:"Если бы у меня было время, я бы поехал в Москву."},
+ {k:"Telefon",t:"Restoranda joy band qilish",uz:"Telefonda shanba kuni soat 19:00 ga 4 kishilik stol band qiling.",ru:"Позвоните в ресторан и забронируйте столик.",s:"Добрый вечер! Я хотел бы забронировать столик на четверых на субботу, на семь часов вечера."},
+ {k:"Hikoya",t:"Esda qolgan sayohat",uz:"Bir sayohatingiz haqida 4–5 gap bilan hikoya qiling.",ru:"Расскажите о самом интересном путешествии.",s:"Два года назад я ездил в Самарканд с семьёй. Мы посмотрели Регистан и попробовали настоящий плов. Больше всего мне понравилась ночная прогулка по старому городу."},
+ {k:"Shikoyat",t:"Mehmonxonada muammo",uz:"Xonadagi konditsioner ishlamayapti. Muloyim, lekin qat'iy shikoyat qiling.",ru:"В номере не работает кондиционер. Обратитесь на ресепшен.",s:"Извините, в моём номере не работает кондиционер. Не могли бы вы прислать мастера или поменять мне номер?"},
+ {k:"Ish",t:"Ish suhbati",uz:"Kuchli tomonlaringiz va nega bu ishga mos ekaningizni ayting.",ru:"Расскажите о своих сильных сторонах.",s:"Я ответственный и быстро учусь. У меня есть опыт работы в команде, и я умею решать сложные задачи."}
+]];
+const ROLES=[["Erkin mavzu","Ты просто дружелюбный собеседник, говорите на любые темы: учёба, работа, хобби, планы, Узбекистан."],["Do'st bilan tanishuv","Ты новый русский друг, познакомились в кафе."],["Taksida","Ты таксист в Москве, пассажир садится в машину."],["Do'konda","Ты продавец в магазине одежды."],["Ish suhbati","Ты менеджер, проводишь собеседование на работу."],["Shifokorda","Ты врач в поликлинике, пациент пришёл на приём."]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let st={lv:0,cur:[0,0],sc:[{},{}],days:[]};
+try{const v=JSON.parse(localStorage.getItem("govori")||"null");if(v&&v.sc)st=Object.assign(st,v)}catch(e){}
+st.cur=st.cur.map(c=>c>5?0:c);
+const save=()=>{try{localStorage.setItem("govori",JSON.stringify(st))}catch(e){}};
+let sample=null,tts=null,dict=null,listenTo=null,role=0,hist=[];
+
+function streak(){const d=[...new Set(st.days)].sort().reverse();let n=0,t=new Date();for(;;){const k=t.toISOString().slice(0,10);if(d.includes(k)){n++;t.setDate(t.getDate()-1)}else if(n===0&&k===new Date().toISOString().slice(0,10)){t.setDate(t.getDate()-1)}else break;if(n>400)break}return n}
+function drawTrack(){
+  const L=LV[st.lv],sc=st.sc[st.lv],cur=st.cur[st.lv];
+  const done=L.filter((_,i)=>sc[i]>=60).length;
+  $("track").innerHTML='<div class="fill" id="fill"></div>'+L.map((x,i)=>`<button class="st${sc[i]>=60?" done":""}" data-i="${i}" aria-current="${cur===i}" aria-label="${i+1}-bekat: ${esc(x.t)}"><i>${i+1}</i><span>${esc(x.k)}</span></button>`).join("");
+  $("fill").style.width=(Math.min(done,6)/6*86)+"%";
+  $("sDone").textContent=done;
+  const v=Object.values(sc);$("sAvg").textContent=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):"–";
+  $("sStreak").textContent=streak();
+  for(const b of document.querySelectorAll(".st"))b.onclick=()=>{st.cur[st.lv]=+b.dataset.i;save();show()};
+}
+function show(){
+  drawTrack();const i=st.cur[st.lv];
+  const x=LV[st.lv][i];
+  $("tKind").textContent=`${i+1}-bekat · ${x.k}`;$("tTitle").textContent=x.t;$("tUz").textContent=x.uz;$("tRu").textContent=x.ru;$("tSample").textContent=x.s;
+  $("ans").value="";$("res").style.display="none";$("tErr").textContent="";
+}
+function lvBtn(n){st.lv=n;$("lv0").setAttribute("aria-pressed",n===0);$("lv1").setAttribute("aria-pressed",n===1);save();show()}
+$("lv0").onclick=()=>lvBtn(0);$("lv1").onclick=()=>lvBtn(1);
+$("next").onclick=()=>{st.cur[st.lv]=(st.cur[st.lv]+1)%6;save();show();$("task").scrollIntoView({behavior:"smooth"})};
+
+async function speak(text){if(!tts)return;try{await tts.speak(text,{language:"ru",rate:.9,voice:st.voice||""})}catch(e){}}
+$("hear").onclick=()=>{const x=LV[st.lv][st.cur[st.lv]];speak(x.rep?x.ru:x.s)};
+
+function micFor(btn,box){
+  btn.onclick=()=>{
+    if(!dict){$(box==="ans"?"tErr":"cErr").textContent="Mikrofon bu yerda ishlamaydi, javobni yozing.";return}
+    if(btn.dataset.on==="true"){dict.stop().catch(()=>{});return}
+    listenTo={btn,box,base:$(box).value.trim()};
+    dict.start().catch(e=>{btn.dataset.on="false";btn.querySelector("span").textContent="Gapirish";$(box==="ans"?"tErr":"cErr").textContent=e&&e.code==="not_granted"?"Mikrofonga ruxsat berilmadi, javobni yozing.":"Mikrofon ishga tushmadi, yana bosib ko'ring."});
+  };
+}
+micFor($("mic"),"ans");
+
+async function api(body){
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({level:st.lv},body))});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw{code:j.error==="rate_limited"?"rate_limited":j.error||"server"};
+  return j;
+}
+$("check").onclick=async()=>{
+  const a=$("ans").value.trim(),x=LV[st.lv][st.cur[st.lv]];
+  if(!a){$("tErr").textContent="Avval javob bering: gapiring yoki yozing.";return}
+  if(!sample){$("tErr").textContent="Tekshirish bu ko'rinishda ishlamaydi. Sahifani Claude ichida oching.";return}
+  $("check").disabled=true;$("check").textContent="Tekshirilmoqda…";$("tErr").textContent="";
+  try{
+    const j=await api({kind:"check",task:{uz:x.uz,ru:x.ru,s:x.s,rep:!!x.rep},text:a});
+    const n=Math.max(0,Math.min(100,Math.round(+j.score||0)));
+    const i=st.cur[st.lv];st.sc[st.lv][i]=Math.max(st.sc[st.lv][i]||0,n);st.days.push(new Date().toISOString().slice(0,10));st.days=st.days.slice(-60);save();
+    $("rN").textContent=n;$("rN").className="n"+(n>=60?" ok":"");
+    $("rHead").textContent=n>=60?"Bekat o'tildi!":"Yana bir urinib ko'ring (60 dan o'tish kerak)";
+    $("rPraise").textContent=j.praise_uz||"";$("rFix").textContent=j.corrected||a;
+    $("rMist").innerHTML=(j.mistakes||[]).slice(0,6).map(m=>`<li><s>${esc(m.wrong)}</s> → <ins>${esc(m.right)}</ins><br><span class="note">${esc(m.why_uz)}</span></li>`).join("")||'<li class="note">Xato topilmadi. Zo\'r!</li>';
+    $("rTip").textContent=j.tip_uz?"Maslahat: "+j.tip_uz:"";
+    $("res").style.display="block";drawTrack();
+  }catch(e){$("tErr").textContent=e&&e.code==="rate_limited"?"Biroz kuting, keyin qayta tekshiring.":e&&e.code==="not_granted"?"Claude'ga so'rov yuborishga ruxsat berilmadi.":"Tekshirib bo'lmadi, qayta urinib ko'ring."}
+  $("check").disabled=false;$("check").textContent="Tekshirish";
+};
+
+function drawRoles(){
+  $("roles").innerHTML=ROLES.map((r,i)=>`<button data-r="${i}" aria-pressed="${i===role}">${esc(r[0])}</button>`).join("");
+  for(const b of $("roles").children)b.onclick=()=>{role=+b.dataset.r;hist=[];$("chat").innerHTML="";drawRoles();greet()};
+}
+function greet(){const g=role===0?"Привет! Я Маша. Давай поговорим по-русски. Как у тебя дела? Чем ты сегодня занимался?":"Здравствуйте! Начнём. Вы готовы?";hist=[["Маша",g]];addMsg("ai",g)}
+function addMsg(who,text,fixRu,whyUz){
+  const d=document.createElement("div");d.className="msg "+who;
+  if(fixRu){const f=document.createElement("span");f.className="fixru";f.textContent="✓ "+fixRu;d.append(f)}
+  if(whyUz){const f=document.createElement("span");f.className="fix";f.textContent=whyUz;d.append(f);d.lastChild.style.marginBottom="8px"}
+  const t=document.createElement("span");t.textContent=text;d.append(t);
+  if(who==="ai"&&tts){const b=document.createElement("button");b.className="say";b.type="button";b.setAttribute("aria-label","Ovoz bilan o'qish");b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';b.onclick=()=>say(fixRu,text);d.append(b)}
+  $("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight;return d;
+}
+const VOICES=()=>tts?tts.voices().slice(0,6).map((v,i)=>[v.name,(i+1)+"-ovoz"]):[];
+let voice=st.voice||"",mode=st.mode||"now";
+function drawOpts(){
+  $("voices").innerHTML=(VOICES().length?"":"<span class=note>Bu qurilmada ruscha ovoz topilmadi</span>")+VOICES().map(v=>`<button data-v="${v[0]}" aria-pressed="${v[0]===(voice||tts.best())}">${v[1]}</button>`).join("");
+  for(const b of $("voices").children)b.onclick=()=>{voice=b.dataset.v;st.voice=voice;save();drawOpts();if(tts)tts.speak("Привет! Меня зовут Маша. Давай поговорим.",{voice,language:"ru"}).catch(()=>{})};
+  for(const b of $("modes").children){b.setAttribute("aria-pressed",b.dataset.m===mode);b.onclick=()=>{mode=b.dataset.m;st.mode=mode;save();drawOpts()}}
+}
+drawOpts();
+const IDLE="Gapirish uchun bosing (yoki Probel tugmasi)";
+const setState=s=>{$("cState").textContent=s};
+async function speakLines(lines){
+  if(!tts||!$("auto").checked)return;setState("Masha gapiryapti…");
+  try{await tts.speak(lines.map(t=>({text:t[0],language:"ru",rate:t[1]||.92,voice})))}catch(e){}
+  setState(IDLE);
+  if($("always")&&$("always").checked&&dict&&!listening&&!busy)setTimeout(()=>{if(!listening&&!busy)startTalk()},250);
+}
+const say=(fixRu,text)=>speakLines([...(fixRu?[["Правильно сказать так: "+fixRu,.85]]:[]),[text]]);
+let busy=false,talkText="",partial="",silT=null,checking=0,interrupted=false,checkedUpTo=0;
+const PRON="Текст распознан из речи. Если слово явно распознано странно (похоже, что ученик произнёс его неправильно или с неверным ударением), считай это ошибкой произношения: в fix_ru напиши слово правильно и отметь ударение заглавной гласной (например: молокО), а в why_uz объясни, как произносить.";
+async function sendTalk(a){
+  a=(a||"").trim();if(!a||busy)return;
+  if(!sample){$("cErr").textContent="Suhbat bu ko'rinishda ishlamaydi. Sahifani Claude ichida oching.";return}
+  busy=true;$("cMic").dataset.busy="true";$("send").disabled=true;$("cErr").textContent="";$("cLive").textContent="";
+  addMsg("me",a);hist.push(["Ученик",a]);setState("Masha o'ylayapti…");
+  try{
+    const j=await api({kind:"chat",role,mode,history:hist});
+    const r=String(j.reply||"…"),fx=String(j.fix_ru||"").trim(),wy=String(j.why_uz||"").trim();
+    hist.push(["Маша",r]);hist=hist.slice(-20);
+    addMsg("ai",r,fx,wy);busy=false;$("cMic").dataset.busy="false";$("send").disabled=false;
+    await say(fx,r);
+  }catch(e){$("cErr").textContent=e&&e.code==="rate_limited"?"Biroz kuting, keyin qayta gapiring.":e&&e.code==="not_granted"?"Claude'ga so'rov yuborishga ruxsat berilmadi.":"Javob olinmadi, qayta urinib ko'ring.";setState(IDLE)}
+  busy=false;$("cMic").dataset.busy="false";$("send").disabled=false;
+}
+/* "darhol" rejimi: har bir tugagan iborani tez tekshiradi, xato bo'lsa to'xtatadi */
+async function quickCheck(phrase){
+  if(!sample||mode!=="now"||interrupted)return;checking++;
+  try{
+    const j=await api({kind:"quick",text:phrase});
+    if(j&&j.error&&j.fix_ru&&!interrupted&&listenTo&&listenTo.talk){
+      interrupted=true;clearTimeout(silT);await dict.stop().catch(()=>{});
+      const fx=String(j.fix_ru),wy=String(j.why_uz||"");
+      addMsg("me",talkText||phrase);hist.push(["Ученик",talkText||phrase]);
+      const d=addMsg("ai","Стоп! Повтори, пожалуйста, правильно.",fx,wy);d.classList.add("stop");
+      hist.push(["Маша","Стоп! Правильно: "+fx+". Повтори, пожалуйста."]);talkText="";$("cLive").textContent="";
+      await speakLines([["Стоп!",1],["Правильно сказать так: "+fx,.8],["Повтори, пожалуйста.",.92]]);
+      setState("Takrorlash uchun bosing (yoki Probel)");
+    }
+  }catch(e){}
+  checking--;
+}
+function armSilence(){
+  clearTimeout(silT);
+  silT=setTimeout(()=>{if(listenTo&&listenTo.talk&&(talkText||partial)&&!interrupted)dict.stop().catch(()=>{})},mode==="after"?4500:2800);
+}
+let listening=false,speaking=false;
+function startTalk(){
+  if(!dict){$("cErr").textContent="Mikrofon bu yerda ishlamaydi. Pastdagi «Yozib yuborish» orqali yozing.";return}
+  const b=$("cMic");$("cErr").textContent="";
+  if(listening){setState("To'xtatilmoqda…");dict.stop().catch(()=>{});return}
+  if(busy){$("cErr").textContent="Masha javob tayyorlayapti, 2–3 soniya kuting va keyin bosing.";return}
+  if(speaking&&tts){try{tts.stop()}catch(e){}}
+  listenTo={btn:null,box:null,talk:true};talkText="";partial="";interrupted=false;checkedUpTo=0;
+  setState("Mikrofon yoqilmoqda… «Eshityapman» chiqqach gapiring");b.dataset.on="true";
+  dict.start().catch(e=>{
+    b.dataset.on="false";listenTo=null;listening=false;setState(IDLE);
+    const c=e&&e.code;
+    $("cErr").textContent=c==="not_granted"?"Mikrofonga ruxsat berilmagan. Brauzer manzil satridagi mikrofon belgisidan ruxsat bering.":c==="busy"?"Masha hali gapiryapti. Yana bir marta bosing.":c==="dismissed"?"Ruxsat oynasi yopildi. Yana bosing va ruxsat bering.":"Mikrofon ishga tushmadi ("+(c||"xato")+"). Yana bir marta bosing.";
+  });
+}
+$("cMic").onclick=startTalk;
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/TEXTAREA|INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();startTalk()}});
+$("send").onclick=()=>{const a=$("cIn").value;$("cIn").value="";sendTalk(a)};
+$("cIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("send").click()}});
+drawRoles();greet();
+
+show();
+/* Brauzerning o'z ovoz imkoniyatlari: bepul, kalitsiz */
+sample=true;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  let rec=null,cb={p:[],f:[],s:[]},stopping=null,lastErr=null;
+  dict={onPartial:f=>cb.p.push(f),onFinal:f=>cb.f.push(f),onState:f=>cb.s.push(f),
+    start(){return new Promise((res,rej)=>{
+      rec=new SR();rec.lang="ru-RU";rec.continuous=true;rec.interimResults=true;let started=false;
+      rec.onstart=()=>{started=true;cb.s.forEach(f=>f({state:"listening"}));res()};
+      rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cb.f.forEach(f=>f({text:r[0].transcript}));else interim+=r[0].transcript}if(interim)cb.p.forEach(f=>f({text:interim}))};
+      rec.onerror=e=>{if(!started)rej({code:e.error==="not-allowed"||e.error==="service-not-allowed"?"not_granted":e.error});else lastErr=e.error};
+      rec.onend=()=>{const r=lastErr||"stopped";lastErr=null;rec=null;cb.s.forEach(f=>f({state:"idle",reason:r}));if(stopping){stopping();stopping=null}};
+      try{rec.start()}catch(e){rej({code:"busy"})}
+    })},
+    stop(){return new Promise(r=>{if(!rec)return r();stopping=r;try{rec.stop()}catch(e){r()}})}};
+  const d=dict;
+  d.onPartial(({text})=>{if(!listenTo)return;if(listenTo.talk){partial=text;$("cLive").textContent=(talkText+" "+text).trim();armSilence()}else $(listenTo.box).value=(listenTo.base+" "+text).trim()});
+  d.onFinal(({text})=>{if(!listenTo)return;if(listenTo.talk){partial="";talkText=(talkText+" "+text).trim();$("cLive").textContent=talkText;armSilence();if(text.trim().split(/\s+/).length>=2)quickCheck(text.trim())}else{listenTo.base=(listenTo.base+" "+text).trim();$(listenTo.box).value=listenTo.base}});
+  d.onState(({state,reason})=>{listening=state==="listening";if(!listenTo){$("cMic").dataset.on=listening;return}const on=listening;
+    if(listenTo.talk&&!on&&reason&&!["stopped","no-speech","aborted"].includes(reason)&&!talkText&&!partial){$("cErr").textContent="Mikrofon o'chib qoldi ("+reason+"). Yana bosing.";}
+    if(listenTo.talk){$("cMic").dataset.on=on;if(on){setState(mode==="now"?"Eshityapman… xato qilsangiz to'xtataman":"Eshityapman… gapirib bo'lgach jim turing");return}
+      clearTimeout(silT);listenTo=null;const t=(talkText+" "+partial).trim();partial="";
+      if(interrupted)return;
+      if(t)sendTalk(t);else setState(IDLE);return}
+    listenTo.btn.dataset.on=on;listenTo.btn.querySelector("span").textContent=on?"To'xtatish":"Gapirish"});
+}else{
+  $("mic").hidden=true;$("cMic").hidden=true;$("always").closest("label").hidden=true;
+  const tg=/Telegram|FBAN|Instagram/i.test(navigator.userAgent);
+  $("cState").textContent=tg?"Telegram ichida mikrofon ishlamaydi. ⋮ menyudan «Brauzerda ochish» (Chrome) ni tanlang.":"Bu brauzerda mikrofon ishlamaydi. Chrome yoki Edge'da oching. Hozircha pastda yozib gaplashing.";
+  document.querySelector("#talk details").open=true;
+}
+if(window.speechSynthesis){
+  const ss=speechSynthesis,cbs=[];
+  const ru=()=>ss.getVoices().filter(v=>/^ru/i.test(v.lang));
+  const fem=/milena|irina|svetlana|alena|alyona|dariya|daria|katya|ekaterina|female|жен|google русский/i;
+  const best=()=>{const v=ru();return (v.find(x=>fem.test(x.name))||v[0]||{}).name||""};
+  const pick=n=>{const v=ru();return v.find(x=>x.name===n)||v.find(x=>x.name===best())||null};
+  tts={voices:ru,best,onState:f=>cbs.push(f),stop(){ss.cancel()},
+    speak(x,o={}){const lines=Array.isArray(x)?x:[Object.assign({text:x},o)];ss.cancel();
+      return new Promise((res,rej)=>{let i=0;cbs.forEach(f=>f({state:"speaking"}));
+        const next=()=>{if(i>=lines.length){cbs.forEach(f=>f({state:"idle"}));return res()}
+          const L=lines[i++],u=new SpeechSynthesisUtterance(L.text);u.lang="ru-RU";const v=pick(L.voice||o.voice);if(v)u.voice=v;u.rate=L.rate||o.rate||1;
+          u.onend=next;u.onerror=e=>{cbs.forEach(f=>f({state:"idle"}));(e.error==="interrupted"||e.error==="canceled")?res():rej({code:e.error})};ss.speak(u)};
+        next()})}};
+  tts.onState(({state})=>{speaking=state==="speaking"});
+  ss.onvoiceschanged=()=>drawOpts();setTimeout(drawOpts,600);
+}else{$("hear").hidden=true}
+drawOpts();
+}
+</script>
+</body>
+</html>
