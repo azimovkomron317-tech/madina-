@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Govori: rus tilida gapir</title>
-<meta name="description" content="Masha bilan ruscha gaplashing: xatolaringizni darhol tuzatadi.">
+<title>Madina: rus tilida gapir</title>
+<meta name="description" content="Madina: Masha bilan ruscha gaplashing: xatolaringizni darhol tuzatadi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@700&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +91,9 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:14px;
 .seg button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:15px "PT Sans";cursor:pointer;min-height:40px}
 .seg button[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:700}
 .msg.stop{background:#d6083b18;border:2px solid var(--red)}
+.place{border:2px solid var(--red)}
+.lvl{font:700 56px/1 "PT Sans Narrow",sans-serif;color:var(--red)}
+#report ul{margin:6px 0 12px;padding-left:20px}
 .msg .fixru{display:block;margin-top:6px;color:var(--ok);font-weight:700}
 footer{color:var(--mute);font-size:13px}
 @media(max-width:600px){.st span{font-size:11px}.st i{width:28px;height:28px;border-width:5px}.track::before,.track .fill{top:44px}.msg{max-width:92%}.st.end i{width:36px;height:36px}}
@@ -98,11 +101,19 @@ footer{color:var(--mute);font-size:13px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div><h1><b>Г</b>Govori</h1><p>Har kuni bir bekat: topshiriqni ruscha ovoz bilan bajaring, xatolaringizni o'zbekcha tushuntirib beraman. Masha bilan jonli suhbatda xatolaringizni darhol tuzatadi.</p></div>
+  <div><h1><b>М</b>Madina</h1><p>Ruscha gapirishni o'rganamiz. Avval darajangizni aniqlaymiz, keyin Masha bilan gaplashasiz va topshiriqlarni bajarasiz.</p></div>
   <div class="lv" role="group" aria-label="Daraja"><button id="lv0" aria-pressed="true">Boshlovchi</button><button id="lv1" aria-pressed="false">O'rta</button></div>
 </div></header>
 
 <section class="band live"><div class="wrap">
+  <section class="card place" id="placeCard">
+    <div class="kind">1-qadam · 10 daqiqa</div>
+    <h2>Darajangizni aniqlaymiz</h2>
+    <p style="margin-top:0">Masha siz bilan 12 ta savol orqali suhbatlashadi: oddiydan boshlab asta-sekin qiyinlashtiradi. Bilmasangiz, o'zbekcha ham javob bersangiz bo'ladi. Oxirida natija chiqadi va uni akangizga yuborasiz.</p>
+    <button class="btn" id="placeStart" type="button">Boshlash</button>
+    <div id="report" hidden style="margin-top:16px"></div>
+  </section>
+  <div style="height:16px"></div>
   <section class="card" id="talk">
     <div class="kind">Jonli suhbat · ustozingiz Masha</div>
     <h2>Bemalol gaplashing, xatoni o'zi tuzatadi</h2>
@@ -247,9 +258,43 @@ $("check").onclick=async()=>{
   $("check").disabled=false;$("check").textContent="Tekshirish";
 };
 
+let placing=false,pturn=0,phist=[];
+function startPlacement(){
+  placing=true;pturn=0;
+  const g="Привет, Мадина! Я Маша. Давай немного поговорим по-русски, чтобы я поняла твой уровень. Не волнуйся! Как тебя зовут и сколько тебе лет?";
+  phist=[["Маша",g]];hist=[];$("chat").innerHTML="";$("report").hidden=true;
+  addMsg("ai",g,"","Ismingiz va yoshingizni ayting.");
+  $("placeStart").textContent="Test davom etyapti… (0/12)";$("placeStart").disabled=true;
+  $("talk").scrollIntoView({behavior:"smooth"});
+  speakLines([[g]]);
+}
+$("placeStart").onclick=startPlacement;
+async function finishPlacement(){
+  placing=false;$("placeStart").textContent="Natija tayyorlanmoqda…";
+  try{
+    const r=await api({kind:"report",history:phist});
+    st.report=Object.assign({date:new Date().toISOString().slice(0,10)},r);save();showReport(st.report);
+  }catch(e){$("placeStart").disabled=false;$("placeStart").textContent="Natija chiqmadi. Qayta boshlash";}
+}
+function reportText(r){
+  return `Madina — rus tili darajasi (${r.date})\nDaraja: ${r.level} — ${r.level_uz}\n\n${r.summary_uz}\n\nKuchli tomonlari:\n- ${(r.strengths_uz||[]).join("\n- ")}\n\nZaif tomonlari:\n- ${(r.weaknesses_uz||[]).join("\n- ")}\n\nXatolar:\n- ${(r.mistakes||[]).map(m=>m.wrong+" → "+m.right).join("\n- ")}\n\nKeyingi mavzular:\n- ${(r.next_topics_uz||[]).join("\n- ")}`;
+}
+function showReport(r){
+  const L=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  $("report").innerHTML=`<div class="row" style="gap:16px"><div class="lvl">${esc(r.level)}</div><div><b>${esc(r.level_uz)}</b><div class="note">${esc(r.date)}</div></div></div>
+  <p>${esc(r.summary_uz)}</p><b>Kuchli tomonlari</b><ul>${L(r.strengths_uz)}</ul><b>O'rganish kerak</b><ul>${L(r.weaknesses_uz)}</ul>
+  ${(r.mistakes||[]).length?`<b>Xatolar</b><ul class="mist">${r.mistakes.map(m=>`<li><s>${esc(m.wrong)}</s> → <ins>${esc(m.right)}</ins></li>`).join("")}</ul>`:""}
+  <b>Keyingi mavzular</b><ul>${L(r.next_topics_uz)}</ul>
+  <div class="row"><button class="btn" id="shareRep" type="button">Akamga yuborish</button><button class="btn ghost" id="redo" type="button">Qayta topshirish</button></div><div class="note" id="shareNote"></div>`;
+  $("report").hidden=false;$("placeStart").hidden=true;
+  $("shareRep").onclick=async()=>{const t=reportText(r);
+    try{if(navigator.share){await navigator.share({title:"Madina — natija",text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
+    try{await navigator.clipboard.writeText(t);$("shareNote").textContent="Nusxalandi. Telegram'da akangizga joylab yuboring."}catch(e){$("shareNote").textContent="Nusxalab bo'lmadi. Ekranni rasmga olib yuboring."}};
+  $("redo").onclick=()=>{$("placeStart").hidden=false;$("placeStart").disabled=false;startPlacement()};
+}
 function drawRoles(){
   $("roles").innerHTML=ROLES.map((r,i)=>`<button data-r="${i}" aria-pressed="${i===role}">${esc(r[0])}</button>`).join("");
-  for(const b of $("roles").children)b.onclick=()=>{role=+b.dataset.r;hist=[];$("chat").innerHTML="";drawRoles();greet()};
+  for(const b of $("roles").children)b.onclick=()=>{if(placing){placing=false;$("placeStart").disabled=false;$("placeStart").textContent="Boshlash"}role=+b.dataset.r;hist=[];$("chat").innerHTML="";drawRoles();greet()};
 }
 function greet(){const g=role===0?"Привет! Я Маша. Давай поговорим по-русски. Как у тебя дела? Чем ты сегодня занимался?":"Здравствуйте! Начнём. Вы готовы?";hist=[["Маша",g]];addMsg("ai",g)}
 function addMsg(who,text,fixRu,whyUz){
@@ -283,7 +328,21 @@ async function sendTalk(a){
   a=(a||"").trim();if(!a||busy)return;
   if(!sample){$("cErr").textContent="Suhbat bu ko'rinishda ishlamaydi. Sahifani Claude ichida oching.";return}
   busy=true;$("cMic").dataset.busy="true";$("send").disabled=true;$("cErr").textContent="";$("cLive").textContent="";
-  addMsg("me",a);hist.push(["Ученик",a]);setState("Masha o'ylayapti…");
+  addMsg("me",a);setState("Masha o'ylayapti…");
+  if(placing){
+    phist.push(["Мадина",a]);pturn++;$("placeStart").textContent=`Test davom etyapti… (${Math.min(pturn,12)}/12)`;
+    try{
+      const j=await api({kind:"placement",turn:pturn,history:phist});
+      const r=String(j.reply||"…");phist.push(["Маша",r]);
+      addMsg("ai",r,"",String(j.hint_uz||""));busy=false;$("cMic").dataset.busy="false";$("send").disabled=false;
+      const end=j.done||pturn>=12;
+      if(end){$("always").dataset.was=$("always").checked;$("always").checked=false}
+      await speakLines([[r]]);
+      if(end){$("always").checked=$("always").dataset.was==="true";await finishPlacement();$("placeCard").scrollIntoView({behavior:"smooth"})}
+    }catch(e){$("cErr").textContent="Javob olinmadi, qayta gapiring.";setState(IDLE)}
+    busy=false;$("cMic").dataset.busy="false";$("send").disabled=false;return;
+  }
+  hist.push(["Ученик",a]);
   try{
     const j=await api({kind:"chat",role,mode,history:hist});
     const r=String(j.reply||"…"),fx=String(j.fix_ru||"").trim(),wy=String(j.why_uz||"").trim();
@@ -295,7 +354,7 @@ async function sendTalk(a){
 }
 /* "darhol" rejimi: har bir tugagan iborani tez tekshiradi, xato bo'lsa to'xtatadi */
 async function quickCheck(phrase){
-  if(!sample||mode!=="now"||interrupted)return;checking++;
+  if(!sample||mode!=="now"||interrupted||placing)return;checking++;
   try{
     const j=await api({kind:"quick",text:phrase});
     if(j&&j.error&&j.fix_ru&&!interrupted&&listenTo&&listenTo.talk){
@@ -334,6 +393,7 @@ document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/TEXTAR
 $("send").onclick=()=>{const a=$("cIn").value;$("cIn").value="";sendTalk(a)};
 $("cIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("send").click()}});
 drawRoles();greet();
+if(st.report&&st.report.level)showReport(st.report);
 
 show();
 /* Brauzerning o'z ovoz imkoniyatlari: bepul, kalitsiz */

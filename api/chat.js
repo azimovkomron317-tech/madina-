@@ -60,6 +60,49 @@ function build(b) {
 ${hist}`,
     };
   }
+  if (b.kind === "placement") {
+    const hist = (Array.isArray(b.history) ? b.history : []).slice(-40)
+      .map((x) => `${x[0] === "Маша" ? "Маша" : "Мадина"}: ${s(x[1], 600)}`).join("\n");
+    const n = Math.max(0, Math.min(20, b.turn | 0));
+    return {
+      format: schema([["reply", "string"], ["hint_uz", "string"], ["done", "boolean"]]),
+      prompt: `Ты Маша, дружелюбная преподавательница русского языка. Ты проводишь устное тестирование уровня для Мадины — узбекоязычной девушки, у которой есть базовые знания русского. Это разговор, а не экзамен: будь тёплой и подбадривай.
+Правила:
+- Задавай ОДИН короткий вопрос за раз. Сначала очень простые (имя, возраст, семья, учёба), затем постепенно сложнее: что делала вчера (прошедшее время), планы (будущее), описание (прилагательные, падежи), мнение «почему», «что было бы, если…».
+- Если Мадина отвечает уверенно — усложняй. Если не понимает или отвечает по-узбекски — упрости вопрос и в hint_uz коротко переведи вопрос на узбекский (латиница). Иначе hint_uz — пустая строка.
+- НЕ исправляй ошибки во время теста, просто продолжай разговор (можно кратко похвалить).
+- Сейчас вопрос номер ${n + 1} из 12. Если это 12-й вопрос или больше — тепло попрощайся, скажи, что тест закончен, и поставь done=true. Иначе done=false.
+Диалог:
+${hist}`,
+    };
+  }
+  if (b.kind === "report") {
+    const hist = (Array.isArray(b.history) ? b.history : []).slice(-60)
+      .map((x) => `${x[0] === "Маша" ? "Маша" : "Мадина"}: ${s(x[1], 600)}`).join("\n");
+    return {
+      format: {
+        type: "json_schema",
+        schema: {
+          type: "object",
+          properties: {
+            level: { type: "string", enum: ["A0", "A1", "A2", "B1", "B2", "C1"] },
+            level_uz: { type: "string" },
+            summary_uz: { type: "string" },
+            strengths_uz: { type: "array", items: { type: "string" } },
+            weaknesses_uz: { type: "array", items: { type: "string" } },
+            mistakes: { type: "array", items: { type: "object", properties: { wrong: { type: "string" }, right: { type: "string" } }, required: ["wrong", "right"], additionalProperties: false } },
+            next_topics_uz: { type: "array", items: { type: "string" } },
+          },
+          required: ["level", "level_uz", "summary_uz", "strengths_uz", "weaknesses_uz", "mistakes", "next_topics_uz"],
+          additionalProperties: false,
+        },
+      },
+      prompt: `Ты опытный преподаватель русского как иностранного. Ниже — устный тест уровня узбекоязычной девушки Мадины (текст распознан из речи, пунктуацию не учитывай). Оцени её уровень по шкале CEFR честно и конкретно.
+Верни: level (A0–C1); level_uz — уровень простыми словами по-узбекски; summary_uz — 2–3 предложения по-узбекски (латиница) для её брата; strengths_uz и weaknesses_uz — по 2–5 пунктов по-узбекски; mistakes — до 8 реальных ошибок из диалога с исправлением; next_topics_uz — 5–8 тем грамматики и лексики по-узбекски, которые ей нужно изучить в первую очередь, по порядку.
+Диалог:
+${hist}`,
+    };
+  }
   if (b.kind === "quick") {
     return {
       format: schema([["error", "boolean"], ["fix_ru", "string"], ["why_uz", "string"]]),

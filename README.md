@@ -1,4 +1,4 @@
-# Govori — Masha bilan ruscha gaplashish
+# Madina — Masha bilan ruscha gaplashish
 
 Sayt: https://govori-madina.vercel.app
 
