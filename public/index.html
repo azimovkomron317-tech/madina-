@@ -91,6 +91,21 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:14px;
 .seg button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:15px "PT Sans";cursor:pointer;min-height:40px}
 .seg button[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:700}
 .msg.stop{background:#d6083b18;border:2px solid var(--red)}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lessons button{text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 12px;font:15px "PT Sans";cursor:pointer;min-height:64px}
+.lessons button b{display:block;font-size:16px}.lessons button.done{border-color:var(--ok)}.lessons button.cur{border-color:var(--red)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.steps button{border:0;border-radius:999px;padding:8px 14px;font:700 14px "PT Sans";background:var(--line);color:var(--ink);cursor:pointer;min-height:40px}
+.steps button[aria-pressed=true]{background:var(--red);color:#fff}
+.fc{background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:22px;text-align:center;margin:8px 0}
+.fc .w{font:700 34px/1.15 "PT Sans Narrow",sans-serif}.fc .tr{font-size:20px;margin-top:8px}.fc .eg{color:var(--mute);margin-top:6px}
+.rule{white-space:pre-line;background:var(--bg);border-left:4px solid var(--red);padding:12px 16px;border-radius:0 10px 10px 0}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opts button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 14px;font:17px "PT Sans";text-align:left;cursor:pointer;min-height:46px}
+.opts button.right{border-color:var(--ok);color:var(--ok);font-weight:700}.opts button.wrong{border-color:var(--red);color:var(--red)}
+.tok{display:flex;flex-wrap:wrap;gap:6px;min-height:46px;margin:8px 0}
+.tok button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:17px "PT Sans";cursor:pointer;min-height:42px}
+.fb{margin-top:10px;font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--red)}
 .place{border:2px solid var(--red)}
 .lvl{font:700 56px/1 "PT Sans Narrow",sans-serif;color:var(--red)}
 #report ul{margin:6px 0 12px;padding-left:20px}
@@ -112,6 +127,15 @@ footer{color:var(--mute);font-size:13px}
     <p style="margin-top:0">Masha siz bilan 12 ta savol orqali suhbatlashadi: oddiydan boshlab asta-sekin qiyinlashtiradi. Bilmasangiz, o'zbekcha ham javob bersangiz bo'ladi. Oxirida natija chiqadi va uni akangizga yuborasiz.</p>
     <button class="btn" id="placeStart" type="button">Boshlash</button>
     <div id="report" hidden style="margin-top:16px"></div>
+  </section>
+  <div style="height:16px"></div>
+  <section class="card" id="courseCard">
+    <div class="kind">2-qadam · Kurs (A1 → A2)</div>
+    <h2>Darslar</h2>
+    <p class="note" style="margin-top:0">Daraja testidagi xatolaringiz asosida tuzilgan. Har bir dars: so'zlar → qoida va mashqlar → Masha bilan suhbat. Kuniga bitta dars yetarli.</p>
+    <div class="row" style="margin-bottom:12px"><button class="btn" id="reviewBtn" type="button">So'zlarni takrorlash</button><span class="note" id="dueNote"></span></div>
+    <div class="lessons" id="lessons"></div>
+    <div id="lesson" hidden></div>
   </section>
   <div style="height:16px"></div>
   <section class="card" id="talk">
@@ -173,6 +197,7 @@ footer{color:var(--mute);font-size:13px}
   <p class="note" style="margin-top:14px">Natijalaringiz shu brauzerda saqlanadi. Mikrofon Chrome yoki Claude ilovasida ishlaydi; boshqa joyda javobni yozib yuboring.</p>
 </div></main>
 
+<script src="course.js"></script>
 <script>
 {
 const LV=[[
@@ -294,7 +319,7 @@ function showReport(r){
 }
 function drawRoles(){
   $("roles").innerHTML=ROLES.map((r,i)=>`<button data-r="${i}" aria-pressed="${i===role}">${esc(r[0])}</button>`).join("");
-  for(const b of $("roles").children)b.onclick=()=>{if(placing){placing=false;$("placeStart").disabled=false;$("placeStart").textContent="Boshlash"}role=+b.dataset.r;hist=[];$("chat").innerHTML="";drawRoles();greet()};
+  for(const b of $("roles").children)b.onclick=()=>{lessonCtx=null;if(placing){placing=false;$("placeStart").disabled=false;$("placeStart").textContent="Boshlash"}role=+b.dataset.r;hist=[];$("chat").innerHTML="";drawRoles();greet()};
 }
 function greet(){const g=role===0?"Привет! Я Маша. Давай поговорим по-русски. Как у тебя дела? Чем ты сегодня занимался?":"Здравствуйте! Начнём. Вы готовы?";hist=[["Маша",g]];addMsg("ai",g)}
 function addMsg(who,text,fixRu,whyUz){
@@ -344,7 +369,7 @@ async function sendTalk(a){
   }
   hist.push(["Ученик",a]);
   try{
-    const j=await api({kind:"chat",role,mode,history:hist});
+    const j=await api(Object.assign({kind:"chat",role,mode,history:hist},lessonCtx||{}));
     const r=String(j.reply||"…"),fx=String(j.fix_ru||"").trim(),wy=String(j.why_uz||"").trim();
     hist.push(["Маша",r]);hist=hist.slice(-20);
     addMsg("ai",r,fx,wy);busy=false;$("cMic").dataset.busy="false";$("send").disabled=false;
@@ -392,6 +417,114 @@ $("cMic").onclick=startTalk;
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/TEXTAREA|INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();startTalk()}});
 $("send").onclick=()=>{const a=$("cIn").value;$("cIn").value="";sendTalk(a)};
 $("cIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("send").click()}});
+
+/* ================= KURS ================= */
+let lessonCtx=null;
+const C=window.COURSE||[];
+st.cp=st.cp||{};st.srs=st.srs||{};
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const IV=[0,1,2,4,7,15,30];
+const nrm=s=>String(s).toLowerCase().replace(/ё/g,"е").replace(/[.,!?;:«»"()—–\-]/g," ").replace(/\s+/g," ").trim();
+function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
+const close=(x,y)=>{x=nrm(x);y=nrm(y);return x===y||(y.length>3&&lev(x,y)<=Math.max(1,Math.floor(y.length*0.12)))};
+function allWords(){return C.flatMap((l,li)=>l.words.map(w=>({ru:w[0],uz:w[1],eg:w[2],li})))}
+function due(){const t=today();return allWords().filter(w=>{const s=st.srs[w.ru];return s&&s.due<=t})}
+function drawLessons(){
+  const cur=C.findIndex((_,i)=>!(st.cp[i]&&st.cp[i].done));
+  $("lessons").innerHTML=C.map((l,i)=>`<button type="button" data-i="${i}" class="${st.cp[i]&&st.cp[i].done?"done":i===cur?"cur":""}"><span class="note">${i+1}-dars ${st.cp[i]&&st.cp[i].done?"✓":""}</span><b>${esc(l.t)}</b>${esc(l.uz)}</button>`).join("");
+  for(const b of $("lessons").children)b.onclick=()=>openLesson(+b.dataset.i,"words");
+  const d=due().length;$("dueNote").textContent=d?`Bugun takrorlash kerak: ${d} ta so'z`:"Bugun takrorlanadigan so'z yo'q";
+}
+let L=null,LI=0,step="words",wi=0,ei=0,score=0;
+function openLesson(i,s){LI=i;L=C[i];step=s||"words";wi=0;ei=0;score=0;$("lesson").hidden=false;renderLesson();$("lesson").scrollIntoView({behavior:"smooth",block:"start"})}
+function stepBar(){
+  const S=[["words","1. So'zlar"],["rule","2. Qoida"],["ex","3. Mashqlar"],["talk","4. Suhbat"]];
+  return `<div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">${LI+1}. ${esc(L.t)}</h2><button class="btn ghost" id="lClose" type="button">Yopish</button></div>
+  <div class="steps">${S.map(x=>`<button type="button" data-s="${x[0]}" aria-pressed="${step===x[0]}">${x[1]}</button>`).join("")}</div>`;
+}
+function bindSteps(){for(const b of document.querySelectorAll("#lesson .steps button"))b.onclick=()=>{step=b.dataset.s;wi=0;ei=0;score=0;renderLesson()};$("lClose").onclick=()=>{$("lesson").hidden=true;drawLessons()}}
+function renderLesson(){
+  const box=$("lesson");
+  if(step==="words"){
+    const w=L.words[wi];
+    box.innerHTML=stepBar()+`<div class="note">${wi+1} / ${L.words.length}</div>
+    <div class="fc"><div class="w">${esc(w[0])}</div><div id="fcBack" hidden><div class="tr">${esc(w[1])}</div><div class="eg">${esc(w[2])}</div></div></div>
+    <div class="row"><button class="btn ghost" id="fcHear" type="button">Eshitish</button><button class="btn ghost" id="fcShow" type="button">Tarjimasi</button><button class="btn" id="fcNext" type="button">${wi<L.words.length-1?"Keyingi so'z":"Qoidaga o'tish"}</button></div>
+    <p class="note">Har bir so'zni eshiting va 2 marta ovoz chiqarib takrorlang. So'zlar avtomatik takrorlash ro'yxatiga qo'shiladi.</p>`;
+    bindSteps();
+    $("fcHear").onclick=()=>speak(w[0]+". "+w[2]);$("fcShow").onclick=()=>{$("fcBack").hidden=false};
+    $("fcNext").onclick=()=>{if(!st.srs[w[0]])st.srs[w[0]]={box:0,due:addDays(1)};save();if(wi<L.words.length-1){wi++;renderLesson()}else{step="rule";renderLesson()}};
+    speak(w[0]);
+  }else if(step==="rule"){
+    box.innerHTML=stepBar()+`<div class="rule">${esc(L.rule)}</div><div class="row" style="margin-top:12px"><button class="btn" id="toEx" type="button">Mashqlarni boshlash</button></div>`;
+    bindSteps();$("toEx").onclick=()=>{step="ex";ei=0;score=0;renderLesson()};
+  }else if(step==="ex"){
+    if(ei>=L.ex.length){
+      const pct=Math.round(score/L.ex.length*100);st.cp[LI]=Object.assign(st.cp[LI]||{},{ex:Math.max(pct,(st.cp[LI]||{}).ex||0)});save();
+      box.innerHTML=stepBar()+`<div class="fc"><div class="w">${pct}%</div><div class="tr">${pct>=70?"Zo'r! Endi Masha bilan shu mavzuda gaplashing.":"Yana bir marta urinib ko'ring, 70% dan o'tish kerak."}</div></div>
+      <div class="row"><button class="btn ghost" id="exAgain" type="button">Qaytadan</button><button class="btn" id="toTalk" type="button">Masha bilan suhbat</button></div>`;
+      bindSteps();$("exAgain").onclick=()=>{ei=0;score=0;renderLesson()};$("toTalk").onclick=()=>{step="talk";renderLesson()};return;
+    }
+    const e=L.ex[ei];let body="";
+    if(e.k==="mc")body=`<div class="ru">${esc(e.q)}</div><div class="opts">${e.o.map((o,i)=>`<button type="button" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
+    if(e.k==="fill")body=`<div class="ru">${esc(e.q)}</div><input id="exIn" placeholder="Javob…" autocomplete="off"><div class="row" style="margin-top:8px"><button class="btn mic" id="exMic" type="button" data-on="false"><span>Gapirish</span></button><button class="btn" id="exOk" type="button">Tekshirish</button></div>`;
+    if(e.k==="order"){const sh=[...e.w].sort(()=>Math.random()-.5);body=`<div class="note">So'zlarni to'g'ri tartibda bosing:</div><div class="tok" id="built" style="border-bottom:2px dashed var(--line)"></div><div class="tok" id="pool">${sh.map((w,i)=>`<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div><div class="row"><button class="btn ghost" id="ordReset" type="button">Tozalash</button><button class="btn" id="exOk" type="button">Tekshirish</button></div>`}
+    if(e.k==="tr")body=`<div class="note">Ruschaga tarjima qilib ayting yoki yozing:</div><div class="ru">${esc(e.uz)}</div><textarea id="exIn" rows="2" placeholder="По-русски…"></textarea><div class="row" style="margin-top:8px"><button class="btn mic" id="exMic" type="button" data-on="false"><span>Gapirish</span></button><button class="btn" id="exOk" type="button">Tekshirish</button></div>`;
+    box.innerHTML=stepBar()+`<div class="note">Mashq ${ei+1} / ${L.ex.length} · to'g'ri: ${score}</div>${body}<div class="fb" id="fb"></div><div class="row" id="nextRow" hidden style="margin-top:8px"><button class="btn" id="exNext" type="button">Keyingisi</button></div>`;
+    bindSteps();
+    const done=(ok,right,why)=>{if(ok)score++;$("fb").className="fb "+(ok?"ok":"no");$("fb").textContent=ok?"✓ To'g'ri!"+(why?" "+why:""):"✗ To'g'risi: "+right+(why?" — "+why:"");$("nextRow").hidden=false;if(right)speak(right);for(const x of box.querySelectorAll("#exOk,.opts button,#pool button"))x.disabled=true};
+    $("exNext").onclick=()=>{ei++;renderLesson()};
+    if(e.k==="mc")for(const b of box.querySelectorAll(".opts button"))b.onclick=()=>{const i=+b.dataset.i;b.classList.add(i===e.a?"right":"wrong");box.querySelectorAll(".opts button")[e.a].classList.add("right");done(i===e.a,i===e.a?"":e.o[e.a],e.why)};
+    if($("exMic"))micFor($("exMic"),"exIn");
+    if(e.k==="fill")$("exOk").onclick=()=>{const v=$("exIn").value;if(!v.trim())return;done(e.a.some(a=>close(v,a)),e.a[0],e.why)};
+    if(e.k==="order"){
+      const built=[];const draw=()=>{$("built").innerHTML=built.map((w,i)=>`<button type="button" data-i="${i}">${esc(w)}</button>`).join("");for(const b of $("built").children)b.onclick=()=>{const w=built.splice(+b.dataset.i,1)[0];for(const p of $("pool").children)if(p.dataset.w===w&&p.hidden){p.hidden=false;break}draw()}};
+      for(const b of $("pool").children)b.onclick=()=>{built.push(b.dataset.w);b.hidden=true;draw()};
+      $("ordReset").onclick=()=>{built.length=0;for(const p of $("pool").children)p.hidden=false;draw()};
+      $("exOk").onclick=()=>{if(!built.length)return;done(nrm(built.join(" "))===nrm(e.a),e.a,"")};
+    }
+    if(e.k==="tr")$("exOk").onclick=async()=>{
+      const v=$("exIn").value.trim();if(!v)return;
+      if(e.a.some(a=>close(v,a)))return done(true,"","");
+      $("exOk").disabled=true;$("fb").className="fb";$("fb").textContent="Masha tekshiryapti…";
+      try{const j=await api({kind:"check",task:{uz:"Tarjima qiling: "+e.uz,ru:"Переведите на русский: "+e.uz,s:e.a[0],rep:false},text:v});
+        const ok=(+j.score||0)>=75;done(ok,ok?"":(j.corrected||e.a[0]),ok?"":((j.mistakes||[])[0]||{}).why_uz||"")}
+      catch(err){done(false,e.a[0],"")}
+    };
+  }else if(step==="talk"){
+    box.innerHTML=stepBar()+`<p>Endi Masha siz bilan <b>«${esc(L.t)}»</b> mavzusida gaplashadi va shu darsdagi so'zlarni ishlatishingizni so'raydi. Kamida 5 marta javob bering.</p>
+    <div class="note">So'zlar: ${L.words.map(w=>esc(w[0])).join(", ")}</div><div class="row" style="margin-top:12px"><button class="btn" id="goTalk" type="button">Suhbatni boshlash</button><button class="btn ghost" id="lDone" type="button">Darsni tugatdim ✓</button></div>`;
+    bindSteps();
+    $("goTalk").onclick=()=>{
+      lessonCtx={topic:L.topic,words:L.words.map(w=>w[0]).join(", ")};
+      if(placing){placing=false;$("placeStart").disabled=false;$("placeStart").textContent="Boshlash"}
+      const g="Привет, Мадина! Сегодня наша тема — «"+L.t+"». Давай поговорим!";
+      hist=[["Маша",g]];$("chat").innerHTML="";addMsg("ai",g,"","Mavzu: "+L.uz);
+      $("talk").scrollIntoView({behavior:"smooth"});speakLines([[g]]);
+    };
+    $("lDone").onclick=()=>{st.cp[LI]=Object.assign(st.cp[LI]||{},{done:true,date:today()});save();$("lesson").hidden=true;drawLessons();$("courseCard").scrollIntoView({behavior:"smooth"})};
+  }
+}
+/* So'z takrorlash (oraliqli takrorlash) */
+let rq=[],ri=0;
+$("reviewBtn").onclick=()=>{rq=due().sort(()=>Math.random()-.5).slice(0,20);ri=0;
+  if(!rq.length){$("dueNote").textContent="Hozircha takrorlanadigan so'z yo'q. Avval darsdagi so'zlarni o'rganing.";return}
+  L=null;$("lesson").hidden=false;renderReview();$("lesson").scrollIntoView({behavior:"smooth"})};
+function renderReview(){
+  const box=$("lesson");
+  if(ri>=rq.length){box.innerHTML=`<div class="fc"><div class="w">Tayyor!</div><div class="tr">Bugungi takrorlash tugadi.</div></div><button class="btn ghost" id="rvClose" type="button">Yopish</button>`;$("rvClose").onclick=()=>{box.hidden=true;drawLessons()};drawLessons();return}
+  const w=rq[ri];
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">Takrorlash</h2><span class="note">${ri+1} / ${rq.length}</span></div>
+  <div class="fc"><div class="tr">${esc(w.uz)}</div><div id="rvBack" hidden><div class="w" style="margin-top:8px">${esc(w.ru)}</div><div class="eg">${esc(w.eg)}</div></div></div>
+  <p class="note">Ruschasini eslang va ovoz chiqarib ayting, keyin tekshiring.</p>
+  <div class="row" id="rvA"><button class="btn" id="rvShow" type="button">Ko'rsatish</button></div>
+  <div class="row" id="rvB" hidden><button class="btn ghost" id="rvNo" type="button">Bilmadim</button><button class="btn" id="rvYes" type="button">Bildim</button></div>`;
+  $("rvShow").onclick=()=>{$("rvBack").hidden=false;$("rvA").hidden=true;$("rvB").hidden=false;speak(w.ru)};
+  const grade=ok=>{const s=st.srs[w.ru]||{box:0};s.box=ok?Math.min(s.box+1,IV.length-1):0;s.due=addDays(ok?IV[s.box]:0);st.srs[w.ru]=s;save();if(!ok)rq.push(w);ri++;renderReview()};
+  $("rvNo").onclick=()=>grade(false);$("rvYes").onclick=()=>grade(true);
+}
+drawLessons();
 drawRoles();greet();
 if(st.report&&st.report.level)showReport(st.report);
 
