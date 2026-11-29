@@ -508,7 +508,7 @@ function renderLesson(){
 }
 /* So'z takrorlash (oraliqli takrorlash) */
 let rq=[],ri=0;
-$("reviewBtn").onclick=()=>{rq=due().sort(()=>Math.random()-.5).slice(0,20);ri=0;
+$("reviewBtn").onclick=()=>{rq=due().sort(()=>Math.random()-.5).slice(0,40);ri=0;
   if(!rq.length){$("dueNote").textContent="Hozircha takrorlanadigan so'z yo'q. Avval darsdagi so'zlarni o'rganing.";return}
   L=null;$("lesson").hidden=false;renderReview();$("lesson").scrollIntoView({behavior:"smooth"})};
 function renderReview(){
